@@ -49,5 +49,12 @@
       <summary>Saved widget positions</summary>
       <description>JSON object with the position of each widget, relative to the primary monitor.</description>
     </key>
+
+    <key name="widget-scale" type="d">
+      <default>1.0</default>
+      <range min="0.7" max="2.0"/>
+      <summary>Widget scale factor</summary>
+      <description>Multiplier applied to widget dimensions (1.0 = default size).</description>
+    </key>
   </schema>
 </schemalist>
