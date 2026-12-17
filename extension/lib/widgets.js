@@ -325,12 +325,13 @@ function intervalWord(min) {
 }
 
 // ---- base card ------------------------------------------------------------
-
 class GlassWidget {
     constructor(id, w, h, extraClass, ctx) {
+        const s = ctx.scale ?? 1;
         this.id = id;
-        this.width = w;
-        this.height = h;
+        this.scale = s;
+        this.width = Math.round(w * s);
+        this.height = Math.round(h * s);
         this._ctx = ctx;
         this._press = null;
         this._grab = null;
@@ -341,8 +342,8 @@ class GlassWidget {
             vertical: true,
             reactive: true,
             clip_to_allocation: true,
-            width: w,
-            height: h,
+            width: this.width,
+            height: this.height,
         });
         this.actor.connect('button-press-event', (_a, ev) => this._onPress(ev));
         this.actor.connect('motion-event', (_a, ev) => this._onMotion(ev));
@@ -450,7 +451,12 @@ export class CalendarWidget extends GlassWidget {
         this._status = label('', 'ghw-status');
         this.actor.add_child(header(ctx.iconPath, this._title, spacer(), this._status));
 
-        this._heat = new St.DrawingArea({width: this.innerWidth, height: 80, style: 'margin-top: 8px;'});
+        const s = ctx.scale ?? 1;
+        this._heat = new St.DrawingArea({
+            width: this.innerWidth,
+            height: Math.round(80 * s),
+            style: 'margin-top: 8px;',
+        });        
         this._cal = null;
         this._heat.connect('repaint', () => paintHeatmap(this._heat, this._cal));
         this.actor.add_child(this._heat);
@@ -469,6 +475,8 @@ export class CalendarWidget extends GlassWidget {
         footer.add_child(a);
         footer.add_child(b);
         this.actor.add_child(footer);
+
+
     }
 
     update(model) {
@@ -488,7 +496,12 @@ export class SparklineWidget extends GlassWidget {
         super('sparkline', 220, 105, 'ghw-spark', ctx);
         this.actor.add_child(header(null, label('Contributions', 'ghw-title-sm'), spacer(), label('52 weeks', 'ghw-status')));
         this._weekly = [];
-        this._area = new St.DrawingArea({width: 220 - 28, height: 105 - 56, style: 'margin-top: 6px;'});
+        const s = ctx.scale ?? 1;
+        this._area = new St.DrawingArea({
+            width: Math.round((220 - 28) * s),
+            height: Math.round((105 - 56) * s),
+            style: 'margin-top: 6px;',
+        }); 
         this._area.connect('repaint', () => paintSparkline(this._area, this._weekly));
         this.actor.add_child(this._area);
     }
@@ -498,6 +511,7 @@ export class SparklineWidget extends GlassWidget {
         this._area.queue_repaint();
     }
 }
+
 
 // ---- repo list ------------------------------------------------------------
 
@@ -579,7 +593,12 @@ export class AnalyserWidget extends GlassWidget {
         this.actor.add_child(header(ctx.iconPath, this._name, this._sub, this._badge));
 
         this._pr = null;
-        this._graph = new St.DrawingArea({width: this.innerWidth, height: 74, style: 'margin-top: 4px;'});
+        const s = ctx.scale ?? 1;
+        this._graph = new St.DrawingArea({
+            width: this.innerWidth,
+            height: Math.round(74 * s),
+            style: 'margin-top: 4px;',
+        });
         this._graph.connect('repaint', () => paintBranch(this._graph, this._pr));
         this.actor.add_child(this._graph);
 

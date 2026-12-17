@@ -164,6 +164,20 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
         settings.bind('locked', locked, 'active', Gio.SettingsBindFlags.DEFAULT);
         widgets.add(locked);
 
+        const scaleRow = new Adw.SpinRow({
+            title: 'Widget size',
+            subtitle: 'Scale factor (1.0 = default, 1.3 = larger contribution grid).',
+            digits: 1,
+            adjustment: new Gtk.Adjustment({
+                lower: 0.7,
+                upper: 2.0,
+                step_increment: 0.1,
+                page_increment: 0.2,
+            }),
+        });
+        settings.bind('widget-scale', scaleRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        widgets.add(scaleRow);  
+
         const reset = new Adw.ActionRow({title: 'Reset layout', subtitle: 'Put every widget back in its default place.'});
         const button = new Gtk.Button({label: 'Reset', valign: Gtk.Align.CENTER});
         button.connect('clicked', () => settings.set_string('positions', '{}'));

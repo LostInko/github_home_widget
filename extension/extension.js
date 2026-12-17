@@ -33,10 +33,9 @@ export default class GithubHomeWidgets extends Extension {
         // desktop-icon window (Ubuntu's Desktop Icons covers the whole desktop and would
         // otherwise swallow every click), and below all normal windows.
         this._bgGroup = Main.layoutManager._backgroundGroup;
-        this._raiseId = 0;
-        global.window_group.add_child(this._layer);
-        this._placeLayer();
+        this._bgGroup.add_child(this._layer);
         this._resizeLayer();
+        this._connectStageInput();
 
         this._menu = new ContextMenu();
 
@@ -48,20 +47,24 @@ export default class GithubHomeWidgets extends Extension {
         const store = this._store;
         this._unsubscribe = store.subscribe(model => this._push(model));
 
+        
         this._connect(this._settings, 'changed::enabled-widgets', () => this._syncWidgets());
         this._connect(this._settings, 'changed::show-panel-icon', () => this._syncIndicator());
         this._connect(this._settings, 'changed::positions', () => {
             if (!this._selfWrite)
                 this._relayout();
         });
+        this._connect(this._settings, 'changed::widget-scale', () => {
+            for (const w of this._widgets.values())
+                w.destroy();
+            this._widgets.clear();
+            this._syncWidgets();
+        });
         this._connect(Main.layoutManager, 'monitors-changed', () => {
             this._resizeLayer();
             this._relayout();
-            this._raiseLayer();
         });
-        // Windows restack and desktop-icon windows appear later: keep the layer above them.
-        this._connect(global.display, 'restacked', () => this._raiseLayer());
-        this._connect(global.display, 'window-created', () => this._raiseLayer());
+       
         // Hide the widgets the instant the Overview starts, and bring them back only once it is
         // fully closed. No fades: a fade is exactly what made them flash under other windows
         // every time the hot corner was touched.
@@ -83,9 +86,9 @@ export default class GithubHomeWidgets extends Extension {
             obj.disconnect(id);
         this._connections = null;
 
-        if (this._raiseId) {
-            GLib.Source.remove(this._raiseId);
-            this._raiseId = 0;
+        if (this._stageCaptureId) {
+            global.stage.disconnect(this._stageCaptureId);
+            this._stageCaptureId = 0;
         }
         this._bgGroup = null;
 
@@ -183,38 +186,69 @@ export default class GithubHomeWidgets extends Extension {
         menu.addMenuItem(prefs);
     }
 
-    // Stack the layer directly above the topmost "desktop-level" actor: the wallpaper
-    // group or a desktop-type window (desktop icons). Normal windows stay above it.
-    _placeLayer() {
-        const wg = global.window_group;
-        const layer = this._layer;
-        if (!layer || layer.get_parent() !== wg)
-            return;
-
-        let anchor = null;
-        for (const child of wg.get_children()) {
-            if (child === layer)
+    _isWindowCovering(x, y) {
+        const ws = global.workspace_manager.get_active_workspace();
+        for (const win of global.get_window_actors()) {
+            const meta = win.meta_window;
+            if (!meta || meta.get_workspace() !== ws || meta.minimized)
                 continue;
-            const isDesktopWindow = child.meta_window?.get_window_type?.() === Meta.WindowType.DESKTOP;
-            if (child === this._bgGroup || isDesktopWindow)
-                anchor = child;
+            if (meta.get_window_type() === Meta.WindowType.DESKTOP)
+                continue;
+            const r = meta.get_frame_rect();
+            if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height)
+                return true;
         }
-
-        if (anchor) {
-            if (layer.get_previous_sibling() !== anchor)
-                wg.set_child_above_sibling(layer, anchor);
-        } else if (layer.get_previous_sibling() !== null) {
-            wg.set_child_below_sibling(layer, null);
-        }
+        return false;
     }
 
-    _raiseLayer() {
-        if (this._raiseId || !this._layer)
-            return;
-        this._raiseId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-            this._raiseId = 0;
-            this._placeLayer();
-            return GLib.SOURCE_REMOVE;
+    _widgetAt(x, y) {
+        for (const w of [...this._widgets.values()].reverse()) {
+            const [wx, wy] = w.actor.get_transformed_position();
+            if (x >= wx && x <= wx + w.width && y >= wy && y <= wy + w.height)
+                return w;
+        }
+        return null;
+    }
+
+    _connectStageInput() {
+        this._activeDragWidget = null;
+        this._stageCaptureId = global.stage.connect('captured-event', (_stage, ev) => {
+            if (!this._layer?.visible || Main.overview.visible || this._menu?.actor?.visible)
+                return Clutter.EVENT_PROPAGATE;
+
+            const type = ev.type();
+            if (this._activeDragWidget) {
+                if (type === Clutter.EventType.MOTION)
+                    return this._activeDragWidget._onMotion(ev);
+                if (type === Clutter.EventType.BUTTON_RELEASE) {
+                    const res = this._activeDragWidget._onRelease(ev);
+                    this._activeDragWidget = null;
+                    return res;
+                }
+                return Clutter.EVENT_PROPAGATE;
+            }
+
+            if (type !== Clutter.EventType.BUTTON_PRESS && type !== Clutter.EventType.SCROLL)
+                return Clutter.EVENT_PROPAGATE;
+
+            const [x, y] = ev.get_coords();
+            if (this._isWindowCovering(x, y))
+                return Clutter.EVENT_PROPAGATE;
+
+            const w = this._widgetAt(x, y);
+            if (!w)
+                return Clutter.EVENT_PROPAGATE;
+
+            if (type === Clutter.EventType.SCROLL && typeof w._onScroll === 'function')
+                return w._onScroll(ev);
+
+            if (type === Clutter.EventType.BUTTON_PRESS) {
+                const res = w._onPress(ev);
+                if (res === Clutter.EVENT_STOP && ev.get_button() === Clutter.BUTTON_PRIMARY)
+                    this._activeDragWidget = w;
+                return res;
+            }
+            return Clutter.EVENT_PROPAGATE;
         });
     }
 
@@ -222,8 +256,9 @@ export default class GithubHomeWidgets extends Extension {
         const [w, h] = global.stage.get_size();
         this._layer.set_position(0, 0);
         this._layer.set_size(w, h);
+        const panelH = Main.panel?.height ?? 0;
+        this._layer.set_clip(0, panelH, w, Math.max(0, h - panelH));
     }
-
     _setLayerShown(shown) {
         if (!this._layer)
             return;
@@ -248,6 +283,7 @@ export default class GithubHomeWidgets extends Extension {
         }
 
         const ctx = {
+            scale: this._settings.get_double('widget-scale'),
             iconPath: GLib.build_filenamev([this.path, 'assets', 'github-mark.svg']),
             isLocked: () => this._settings.get_boolean('locked'),
             clamp: (x, y, w, h) => this._clamp(x, y, w, h),
