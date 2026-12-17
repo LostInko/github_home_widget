@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.github-home-widgets"
+          path="/org/gnome/shell/extensions/github-home-widgets/">
+
+    <key name="github-user" type="s">
+      <default>''</default>
+      <summary>GitHub username</summary>
+      <description>User shown by the widgets. Empty means: use the account of the signed-in GitHub CLI (gh).</description>
+    </key>
+
+    <key name="refresh-minutes" type="i">
+      <range min="15" max="1440"/>
+      <default>60</default>
+      <summary>Refresh interval in minutes</summary>
+      <description>How often GitHub is contacted. Between refreshes the widgets draw from a local cache and do no work.</description>
+    </key>
+
+    <key name="use-gh" type="b">
+      <default>true</default>
+      <summary>Use the GitHub CLI when available</summary>
+      <description>Lets the repo widgets include private repositories of the signed-in gh account. When off, or when gh is missing, only public data is used.</description>
+    </key>
+
+    <key name="selected-repo" type="s">
+      <default>''</default>
+      <summary>Repository shown by the analyser</summary>
+      <description>Full name (owner/name). Empty means the most recently pushed repository.</description>
+    </key>
+
+    <key name="enabled-widgets" type="as">
+      <default>['calendar', 'analyser', 'sparkline', 'repos', 'refresh']</default>
+      <summary>Widgets shown on the desktop</summary>
+    </key>
+
+    <key name="show-panel-icon" type="b">
+      <default>true</default>
+      <summary>Show the top bar menu</summary>
+      <description>Adds a GitHub icon to the top bar with a menu to choose the repository shown by the analyser.</description>
+    </key>
+
+    <key name="locked" type="b">
+      <default>false</default>
+      <summary>Lock widget positions</summary>
+    </key>
+
+    <key name="positions" type="s">
+      <default>'{}'</default>
+      <summary>Saved widget positions</summary>
+      <description>JSON object with the position of each widget, relative to the primary monitor.</description>
+    </key>
+  </schema>
+</schemalist>

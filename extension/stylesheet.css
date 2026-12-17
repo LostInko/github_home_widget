@@ -1,0 +1,102 @@
+/* Glass cards */
+.ghw-card {
+    background-color: rgba(18, 22, 26, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 24px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.40);
+    color: #f3f6f8;
+    font-size: 13px;
+    padding: 14px 18px;
+}
+
+.ghw-header { spacing: 9px; }
+.ghw-title { font-size: 15px; font-weight: bold; }
+.ghw-title-sm { font-size: 14px; font-weight: bold; }
+.ghw-muted { color: rgba(214, 222, 230, 0.62); }
+.ghw-sub { font-size: 12.5px; }
+.ghw-status { font-size: 11px; color: rgba(214, 222, 230, 0.55); }
+
+/* Calendar footer */
+.ghw-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 8px;
+}
+.ghw-stat { spacing: 1px; }
+.ghw-stat-right {
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    padding-left: 18px;
+}
+.ghw-stat-cap { font-size: 10.5px; color: rgba(214, 222, 230, 0.60); }
+.ghw-stat-val { font-size: 21px; font-weight: bold; }
+
+/* Repo analyser */
+.ghw-badge {
+    background-color: rgba(46, 160, 67, 0.22);
+    color: #56d364;
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+.ghw-badge-muted {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: rgba(214, 222, 230, 0.70);
+}
+.ghw-legend { spacing: 14px; margin-top: 7px; }
+.ghw-legend-item { spacing: 6px; }
+.ghw-legend-text { font-size: 11px; color: rgba(214, 222, 230, 0.70); }
+
+/* Repo list */
+.ghw-card.ghw-repos { padding: 8px; }
+.ghw-repo-row {
+    border-radius: 11px;
+    padding: 6px 10px;
+    spacing: 9px;
+}
+.ghw-repo-row:hover { background-color: rgba(255, 255, 255, 0.06); }
+.ghw-repo-row.selected { background-color: rgba(255, 255, 255, 0.11); }
+.ghw-repo-name { font-size: 13px; }
+.ghw-repo-lang { font-size: 10.5px; color: rgba(214, 222, 230, 0.55); }
+.ghw-empty { padding: 8px 10px; font-size: 12px; }
+
+/* Sparkline */
+.ghw-card.ghw-spark { padding: 12px 14px; }
+
+/* Refresh tile */
+.ghw-card.ghw-tile {
+    background-gradient-direction: vertical;
+    background-gradient-start: #4a91ff;
+    background-gradient-end: #2563eb;
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    padding: 14px 18px;
+}
+.ghw-tile-icon { color: #ffffff; }
+.ghw-tile-big { font-size: 26px; font-weight: bold; color: #ffffff; }
+.ghw-tile-small { font-size: 12px; color: rgba(255, 255, 255, 0.80); }
+
+/* Right-click menu */
+.ghw-menu {
+    background-color: rgba(30, 34, 39, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    padding: 6px;
+    min-width: 200px;
+}
+.ghw-menu-item {
+    border-radius: 8px;
+    color: #f0f3f6;
+    padding: 7px 12px;
+}
+.ghw-menu-item:hover,
+.ghw-menu-item:focus { background-color: rgba(255, 255, 255, 0.10); }
+.ghw-menu-sep {
+    background-color: rgba(255, 255, 255, 0.08);
+    height: 1px;
+    margin: 4px 6px;
+}
+.ghw-menu-info {
+    color: rgba(214, 222, 230, 0.60);
+    font-size: 11.5px;
+    padding: 4px 12px;
+}
