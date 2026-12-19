@@ -56,5 +56,11 @@
       <summary>Widget scale factor</summary>
       <description>Multiplier applied to widget dimensions (1.0 = default size).</description>
     </key>
+
+    <key name="widget-scales" type="s">
+      <default>'{}'</default>
+      <summary>Per-widget scale factors</summary>
+      <description>JSON object mapping widget id to scale factor (1.0 = default).</description>
+    </key>
   </schema>
 </schemalist>

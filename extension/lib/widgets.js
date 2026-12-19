@@ -391,13 +391,9 @@ class GlassWidget {
 
         const [x, y] = ev.get_coords();
         this._press = {x, y, ax: this.actor.x, ay: this.actor.y, moved: false};
-        try {
-            this._grab = global.stage.grab(this.actor);
-        } catch (e) {
-            this._grab = null;
-        }
         return Clutter.EVENT_STOP;
     }
+    
 
     _onMotion(ev) {
         if (!this._press)

@@ -164,19 +164,42 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
         settings.bind('locked', locked, 'active', Gio.SettingsBindFlags.DEFAULT);
         widgets.add(locked);
 
-        const scaleRow = new Adw.SpinRow({
-            title: 'Widget size',
-            subtitle: 'Scale factor (1.0 = default, 1.3 = larger contribution grid).',
-            digits: 1,
-            adjustment: new Gtk.Adjustment({
-                lower: 0.7,
-                upper: 2.0,
-                step_increment: 0.1,
-                page_increment: 0.2,
-            }),
+        // Per-widget sizes
+        const sizeGroup = new Adw.PreferencesGroup({
+            title: 'Widget sizes',
+            description: 'Adjust the scale of each widget individually (1.0 = default).',
         });
-        settings.bind('widget-scale', scaleRow, 'value', Gio.SettingsBindFlags.DEFAULT);
-        widgets.add(scaleRow);  
+        page.add(sizeGroup);
+
+        const loadScales = () => {
+            try {
+                const obj = JSON.parse(settings.get_string('widget-scales'));
+                return obj && typeof obj === 'object' ? obj : {};
+            } catch (e) {
+                return {};
+            }
+        };
+
+        for (const [id, title] of WIDGETS) {
+            const saved = loadScales();
+            const row = new Adw.SpinRow({
+                title,
+                digits: 1,
+                adjustment: new Gtk.Adjustment({
+                    lower: 0.7,
+                    upper: 2.0,
+                    step_increment: 0.1,
+                    page_increment: 0.2,
+                    value: Number.isFinite(saved[id]) ? saved[id] : 1.0,
+                }),
+            });
+            row.connect('notify::value', () => {
+                const all = loadScales();
+                all[id] = Math.round(row.value * 10) / 10;
+                settings.set_string('widget-scales', JSON.stringify(all));
+            });
+            sizeGroup.add(row);
+        }
 
         const reset = new Adw.ActionRow({title: 'Reset layout', subtitle: 'Put every widget back in its default place.'});
         const button = new Gtk.Button({label: 'Reset', valign: Gtk.Align.CENTER});

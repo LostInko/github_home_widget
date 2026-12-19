@@ -54,7 +54,7 @@ export default class GithubHomeWidgets extends Extension {
             if (!this._selfWrite)
                 this._relayout();
         });
-        this._connect(this._settings, 'changed::widget-scale', () => {
+        this._connect(this._settings, 'changed::widget-scales', () => {
             for (const w of this._widgets.values())
                 w.destroy();
             this._widgets.clear();
@@ -190,9 +190,13 @@ export default class GithubHomeWidgets extends Extension {
         const ws = global.workspace_manager.get_active_workspace();
         for (const win of global.get_window_actors()) {
             const meta = win.meta_window;
-            if (!meta || meta.get_workspace() !== ws || meta.minimized)
+            if (!meta || meta.get_workspace() !== ws || meta.minimized || !win.visible)
                 continue;
-            if (meta.get_window_type() === Meta.WindowType.DESKTOP)
+            const type = meta.get_window_type();
+            if (type === Meta.WindowType.DESKTOP || type === Meta.WindowType.DOCK)
+                continue;
+            const wmClass = (meta.get_wm_class() ?? '').toLowerCase();
+            if (wmClass.includes('ding') || wmClass.includes('desktopicons') || wmClass.includes('gjs'))
                 continue;
             const r = meta.get_frame_rect();
             if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height)
@@ -203,8 +207,11 @@ export default class GithubHomeWidgets extends Extension {
 
     _widgetAt(x, y) {
         for (const w of [...this._widgets.values()].reverse()) {
+            if (!w.actor.visible)
+                continue;
             const [wx, wy] = w.actor.get_transformed_position();
-            if (x >= wx && x <= wx + w.width && y >= wy && y <= wy + w.height)
+            const [ww, wh] = w.actor.get_transformed_size();
+            if (x >= wx && x <= wx + ww && y >= wy && y <= wy + wh)
                 return w;
         }
         return null;
@@ -234,7 +241,7 @@ export default class GithubHomeWidgets extends Extension {
             const [x, y] = ev.get_coords();
             if (this._isWindowCovering(x, y))
                 return Clutter.EVENT_PROPAGATE;
-
+            console.log(`ghw: type=${type} (${Math.round(x)},${Math.round(y)}) covering=${this._isWindowCovering(x, y)} widget=${this._widgetAt(x, y)?.id ?? 'none'} locked=${this._settings.get_boolean('locked')}`);
             const w = this._widgetAt(x, y);
             if (!w)
                 return Clutter.EVENT_PROPAGATE;
@@ -283,7 +290,6 @@ export default class GithubHomeWidgets extends Extension {
         }
 
         const ctx = {
-            scale: this._settings.get_double('widget-scale'),
             iconPath: GLib.build_filenamev([this.path, 'assets', 'github-mark.svg']),
             isLocked: () => this._settings.get_boolean('locked'),
             clamp: (x, y, w, h) => this._clamp(x, y, w, h),
@@ -293,10 +299,12 @@ export default class GithubHomeWidgets extends Extension {
             onSelectRepo: full => this._store.selectRepo(full),
         };
 
+        const scales = this._scales();
         for (const id of WIDGET_ORDER) {
             if (!wanted.has(id) || this._widgets.has(id))
                 continue;
-            const w = new WIDGETS[id].cls(ctx);
+            const s = Number.isFinite(scales[id]) ? scales[id] : 1.0;
+            const w = new WIDGETS[id].cls({...ctx, scale: s});
             this._widgets.set(id, w);
             this._layer.add_child(w.actor);
             this._place(id, w);
@@ -319,6 +327,14 @@ export default class GithubHomeWidgets extends Extension {
     _positions() {
         try {
             const obj = JSON.parse(this._settings.get_string('positions'));
+            return obj && typeof obj === 'object' ? obj : {};
+        } catch (e) {
+            return {};
+        }
+    }
+    _scales() {
+        try {
+            const obj = JSON.parse(this._settings.get_string('widget-scales'));
             return obj && typeof obj === 'object' ? obj : {};
         } catch (e) {
             return {};
