@@ -447,17 +447,21 @@ export class CalendarWidget extends GlassWidget {
         this._status = label('', 'ghw-status');
         this.actor.add_child(header(ctx.iconPath, this._title, spacer(), this._status));
 
-        const s = ctx.scale ?? 1;
+        const heatH = Math.ceil(15 + 7 * (this.innerWidth / 53)) + 2;   // exact height the grid needs
         this._heat = new St.DrawingArea({
             width: this.innerWidth,
-            height: Math.round(80 * s),
+            height: heatH,
             style: 'margin-top: 8px;',
-        });        
+        });
+        // Header, footer and padding don't grow with the scale (only the grid does),
+        // so the card height is that fixed part (110px) plus the grid height.
+        this.height = 110 + heatH;
+        this.actor.set_height(this.height);
         this._cal = null;
-        this._heat.connect('repaint', () => paintHeatmap(this._heat, this._cal));
-        this.actor.add_child(this._heat);
 
-        this.actor.add_child(new St.Widget({y_expand: true}));
+        this._heat.connect('repaint', () => paintHeatmap(this._heat, this._cal));
+        this.actor.add_child(this._heat);                       // <-- this line was missing
+        this.actor.add_child(new St.Widget({y_expand: true}));  
 
         this._total = label('–', 'ghw-stat-val');
         this._longest = label('–', 'ghw-stat-val');

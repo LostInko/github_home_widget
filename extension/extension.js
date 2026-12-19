@@ -287,7 +287,7 @@ export default class GithubHomeWidgets extends Extension {
                 w.destroy();
                 this._widgets.delete(id);
             }
-        }
+        } 
 
         const ctx = {
             iconPath: GLib.build_filenamev([this.path, 'assets', 'github-mark.svg']),
