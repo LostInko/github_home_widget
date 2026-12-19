@@ -24,8 +24,17 @@ function cachedRepos() {
         const [, bytes] = GLib.file_get_contents(path);
         const list = JSON.parse(new TextDecoder().decode(bytes))?.repos?.list;
         return Array.isArray(list) ? list.filter(r => REPO_RE.test(r?.full ?? '')) : [];
-    } catch (e) {
+    } catch {
         return [];
+    }
+}
+
+function loadScales(settings) {
+    try {
+        const obj = JSON.parse(settings.get_string('widget-scales'));
+        return obj && typeof obj === 'object' ? obj : {};
+    } catch {
+        return {};
     }
 }
 
@@ -40,13 +49,13 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
         // Account
         const account = new Adw.PreferencesGroup({
             title: 'Account',
-            description: 'Leave the username empty to use the account of the signed-in GitHub CLI (gh).',
+            description: 'Leave the username empty to use the account signed in to the GitHub CLI (gh).',
         });
         page.add(account);
 
         const user = new Adw.EntryRow({title: 'GitHub username', show_apply_button: true});
         user.text = settings.get_string('github-user');
-        user.connect('apply', () => settings.set_string('github-user', user.text.trim()));
+        user.connect('apply', () => settings.set_string('github-user', user.text.trim().replace(/^@/, '')));
         account.add(user);
 
         const useGh = new Adw.SwitchRow({
@@ -74,7 +83,9 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
 
         const combo = new Adw.ComboRow({
             title: 'Repository',
-            subtitle: repos.length ? 'Loaded from your last refresh.' : 'Your repositories appear here after the first refresh. You can type one below meanwhile.',
+            subtitle: repos.length
+                ? 'Loaded from the last refresh.'
+                : 'Your repositories appear here after the first refresh. Meanwhile, you can type one below.',
             model: stringList,
         });
         let syncing = false;
@@ -126,7 +137,7 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
 
         const interval = new Adw.SpinRow({
             title: 'Refresh every (minutes)',
-            subtitle: 'Default 60. Minimum 15.',
+            subtitle: 'Default 60, minimum 15.',
             adjustment: new Gtk.Adjustment({lower: 15, upper: 1440, step_increment: 15, page_increment: 60}),
         });
         settings.bind('refresh-minutes', interval, 'value', Gio.SettingsBindFlags.DEFAULT);
@@ -135,7 +146,7 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
         // Widgets
         const widgets = new Adw.PreferencesGroup({
             title: 'Widgets',
-            description: 'Drag a widget on the desktop to move it. Right-click it for more options.',
+            description: 'Choose which widgets are shown. Right-click a widget on the desktop for more options.',
         });
         page.add(widgets);
 
@@ -160,9 +171,25 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
         settings.bind('show-panel-icon', panelIcon, 'active', Gio.SettingsBindFlags.DEFAULT);
         widgets.add(panelIcon);
 
-        const locked = new Adw.SwitchRow({title: 'Lock positions', subtitle: 'Stop widgets from being dragged by accident.'});
+        // Positions
+        const layout = new Adw.PreferencesGroup({
+            title: 'Position',
+            description: 'Widgets are fixed on the desktop. Turn off the lock to drag them with the mouse.',
+        });
+        page.add(layout);
+
+        const locked = new Adw.SwitchRow({
+            title: 'Lock positions',
+            subtitle: 'Keep the widgets where they are. Turn off to move them by dragging.',
+        });
         settings.bind('locked', locked, 'active', Gio.SettingsBindFlags.DEFAULT);
-        widgets.add(locked);
+        layout.add(locked);
+
+        const reset = new Adw.ActionRow({title: 'Reset layout', subtitle: 'Put every widget back in its default place.'});
+        const button = new Gtk.Button({label: 'Reset', valign: Gtk.Align.CENTER});
+        button.connect('clicked', () => settings.set_string('positions', '{}'));
+        reset.add_suffix(button);
+        layout.add(reset);
 
         // Per-widget sizes
         const sizeGroup = new Adw.PreferencesGroup({
@@ -171,17 +198,8 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
         });
         page.add(sizeGroup);
 
-        const loadScales = () => {
-            try {
-                const obj = JSON.parse(settings.get_string('widget-scales'));
-                return obj && typeof obj === 'object' ? obj : {};
-            } catch (e) {
-                return {};
-            }
-        };
-
+        const saved = loadScales(settings);
         for (const [id, title] of WIDGETS) {
-            const saved = loadScales();
             const row = new Adw.SpinRow({
                 title,
                 digits: 1,
@@ -194,17 +212,11 @@ export default class GithubHomeWidgetsPrefs extends ExtensionPreferences {
                 }),
             });
             row.connect('notify::value', () => {
-                const all = loadScales();
+                const all = loadScales(settings);
                 all[id] = Math.round(row.value * 10) / 10;
                 settings.set_string('widget-scales', JSON.stringify(all));
             });
             sizeGroup.add(row);
         }
-
-        const reset = new Adw.ActionRow({title: 'Reset layout', subtitle: 'Put every widget back in its default place.'});
-        const button = new Gtk.Button({label: 'Reset', valign: Gtk.Align.CENTER});
-        button.connect('clicked', () => settings.set_string('positions', '{}'));
-        reset.add_suffix(button);
-        widgets.add(reset);
     }
 }

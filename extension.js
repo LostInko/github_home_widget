@@ -12,6 +12,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Store} from './lib/store.js';
+import {clamp} from './lib/parse.js';
 import {ContextMenu, LAYOUT_SIZE, WIDGETS, WIDGET_ORDER} from './lib/widgets.js';
 
 export default class GithubHomeWidgets extends Extension {
@@ -21,50 +22,44 @@ export default class GithubHomeWidgets extends Extension {
         this._widgets = new Map();
         this._connections = [];
         this._selfWrite = false;
+        this._indicator = null;
+        this._indicatorSig = null;
+        this._activeDragWidget = null;
 
-        // A layer inside the window group, just above the wallpaper and below every
-        // window: widgets sit on the desktop like Android home-screen widgets.
+        // The widgets live in a layer inside the background group: above the wallpaper
+        // and any desktop-icons window (which covers the whole desktop and would
+        // otherwise swallow every click), below all normal windows. This is how they
+        // sit on the desktop like home-screen widgets instead of being windows.
+        // There is no public API for this, hence the private _backgroundGroup.
         this._layer = new St.Widget({
             name: 'ghw-layer',
             layout_manager: new Clutter.FixedLayout(),
             reactive: false,
         });
-        // The layer lives in the window group, stacked just above the wallpaper and any
-        // desktop-icon window (Ubuntu's Desktop Icons covers the whole desktop and would
-        // otherwise swallow every click), and below all normal windows.
-        this._bgGroup = Main.layoutManager._backgroundGroup;
-        this._bgGroup.add_child(this._layer);
+        Main.layoutManager._backgroundGroup.add_child(this._layer);
         this._resizeLayer();
         this._connectStageInput();
 
         this._menu = new ContextMenu();
 
         this._syncWidgets();
-        this._indicator = null;
-        this._indicatorSig = null;
         this._syncIndicator();
 
         const store = this._store;
         this._unsubscribe = store.subscribe(model => this._push(model));
 
-        
         this._connect(this._settings, 'changed::enabled-widgets', () => this._syncWidgets());
         this._connect(this._settings, 'changed::show-panel-icon', () => this._syncIndicator());
         this._connect(this._settings, 'changed::positions', () => {
             if (!this._selfWrite)
                 this._relayout();
         });
-        this._connect(this._settings, 'changed::widget-scales', () => {
-            for (const w of this._widgets.values())
-                w.destroy();
-            this._widgets.clear();
-            this._syncWidgets();
-        });
+        this._connect(this._settings, 'changed::widget-scales', () => this._rebuildWidgets());
         this._connect(Main.layoutManager, 'monitors-changed', () => {
             this._resizeLayer();
             this._relayout();
         });
-       
+
         // Hide the widgets the instant the Overview starts, and bring them back only once it is
         // fully closed. No fades: a fade is exactly what made them flash under other windows
         // every time the hot corner was touched.
@@ -90,10 +85,11 @@ export default class GithubHomeWidgets extends Extension {
             global.stage.disconnect(this._stageCaptureId);
             this._stageCaptureId = 0;
         }
-        this._bgGroup = null;
+        this._activeDragWidget = null;
 
         this._indicator?.destroy();
         this._indicator = null;
+        this._indicatorSig = null;
 
         this._unsubscribe?.();
         this._unsubscribe = null;
@@ -104,12 +100,10 @@ export default class GithubHomeWidgets extends Extension {
         this._menu?.destroy();
         this._menu = null;
 
-        for (const w of this._widgets?.values() ?? [])
-            w.cancelDrag();
+        // Destroying the layer destroys every widget actor with it.
         this._widgets?.clear();
         this._widgets = null;
 
-        this._layer?.remove_all_transitions();
         this._layer?.destroy();
         this._layer = null;
 
@@ -186,6 +180,9 @@ export default class GithubHomeWidgets extends Extension {
         menu.addMenuItem(prefs);
     }
 
+    // ---- input ------------------------------------------------------------
+
+    // True when a normal window is on top of this point, so the click belongs to it.
     _isWindowCovering(x, y) {
         const ws = global.workspace_manager.get_active_workspace();
         for (const win of global.get_window_actors()) {
@@ -195,6 +192,7 @@ export default class GithubHomeWidgets extends Extension {
             const type = meta.get_window_type();
             if (type === Meta.WindowType.DESKTOP || type === Meta.WindowType.DOCK)
                 continue;
+            // The desktop-icons extension draws its own full-screen window: ignore it.
             const wmClass = (meta.get_wm_class() ?? '').toLowerCase();
             if (wmClass.includes('ding') || wmClass.includes('desktopicons') || wmClass.includes('gjs'))
                 continue;
@@ -217,8 +215,9 @@ export default class GithubHomeWidgets extends Extension {
         return null;
     }
 
+    // A desktop-icons window usually sits above the widgets and would swallow the
+    // clicks, so input is read at stage level and hit-tested against the widgets here.
     _connectStageInput() {
-        this._activeDragWidget = null;
         this._stageCaptureId = global.stage.connect('captured-event', (_stage, ev) => {
             if (!this._layer?.visible || Main.overview.visible || this._menu?.actor?.visible)
                 return Clutter.EVENT_PROPAGATE;
@@ -239,23 +238,17 @@ export default class GithubHomeWidgets extends Extension {
                 return Clutter.EVENT_PROPAGATE;
 
             const [x, y] = ev.get_coords();
-            if (this._isWindowCovering(x, y))
-                return Clutter.EVENT_PROPAGATE;
-            console.log(`ghw: type=${type} (${Math.round(x)},${Math.round(y)}) covering=${this._isWindowCovering(x, y)} widget=${this._widgetAt(x, y)?.id ?? 'none'} locked=${this._settings.get_boolean('locked')}`);
             const w = this._widgetAt(x, y);
-            if (!w)
+            if (!w || this._isWindowCovering(x, y))
                 return Clutter.EVENT_PROPAGATE;
 
-            if (type === Clutter.EventType.SCROLL && typeof w._onScroll === 'function')
-                return w._onScroll(ev);
+            if (type === Clutter.EventType.SCROLL)
+                return typeof w._onScroll === 'function' ? w._onScroll(ev) : Clutter.EVENT_PROPAGATE;
 
-            if (type === Clutter.EventType.BUTTON_PRESS) {
-                const res = w._onPress(ev);
-                if (res === Clutter.EVENT_STOP && ev.get_button() === Clutter.BUTTON_PRIMARY)
-                    this._activeDragWidget = w;
-                return res;
-            }
-            return Clutter.EVENT_PROPAGATE;
+            const res = w._onPress(ev);
+            if (res === Clutter.EVENT_STOP && ev.get_button() === Clutter.BUTTON_PRIMARY)
+                this._activeDragWidget = w;
+            return res;
         });
     }
 
@@ -266,15 +259,19 @@ export default class GithubHomeWidgets extends Extension {
         const panelH = Main.panel?.height ?? 0;
         this._layer.set_clip(0, panelH, w, Math.max(0, h - panelH));
     }
+
     _setLayerShown(shown) {
         if (!this._layer)
             return;
         this._menu?.close();
+        this._cancelDrags();
+        this._layer.visible = shown;
+    }
+
+    _cancelDrags() {
+        this._activeDragWidget = null;
         for (const w of this._widgets.values())
             w.cancelDrag();
-        this._layer.remove_all_transitions();
-        this._layer.opacity = 255;
-        this._layer.visible = shown;
     }
 
     // ---- widgets ----------------------------------------------------------
@@ -287,7 +284,7 @@ export default class GithubHomeWidgets extends Extension {
                 w.destroy();
                 this._widgets.delete(id);
             }
-        } 
+        }
 
         const ctx = {
             iconPath: GLib.build_filenamev([this.path, 'assets', 'github-mark.svg']),
@@ -299,7 +296,7 @@ export default class GithubHomeWidgets extends Extension {
             onSelectRepo: full => this._store.selectRepo(full),
         };
 
-        const scales = this._scales();
+        const scales = this._jsonSetting('widget-scales');
         for (const id of WIDGET_ORDER) {
             if (!wanted.has(id) || this._widgets.has(id))
                 continue;
@@ -309,6 +306,24 @@ export default class GithubHomeWidgets extends Extension {
             this._layer.add_child(w.actor);
             this._place(id, w);
             w.update(this._store.model);
+        }
+    }
+
+    // A scale change needs new actors: every size is computed in the constructors.
+    _rebuildWidgets() {
+        this._activeDragWidget = null;
+        for (const w of this._widgets.values())
+            w.destroy();
+        this._widgets.clear();
+        this._syncWidgets();
+    }
+
+    _jsonSetting(key) {
+        try {
+            const obj = JSON.parse(this._settings.get_string(key));
+            return obj && typeof obj === 'object' ? obj : {};
+        } catch {
+            return {};
         }
     }
 
@@ -324,23 +339,6 @@ export default class GithubHomeWidgets extends Extension {
         ];
     }
 
-    _positions() {
-        try {
-            const obj = JSON.parse(this._settings.get_string('positions'));
-            return obj && typeof obj === 'object' ? obj : {};
-        } catch (e) {
-            return {};
-        }
-    }
-    _scales() {
-        try {
-            const obj = JSON.parse(this._settings.get_string('widget-scales'));
-            return obj && typeof obj === 'object' ? obj : {};
-        } catch (e) {
-            return {};
-        }
-    }
-
     _defaultOrigin() {
         const m = this._monitor();
         const panel = Math.max(Main.panel?.height ?? 0, 32);
@@ -352,7 +350,7 @@ export default class GithubHomeWidgets extends Extension {
 
     _place(id, w) {
         const m = this._monitor();
-        const saved = this._positions()[id];
+        const saved = this._jsonSetting('positions')[id];
         let rx, ry;
         if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
             rx = saved.x;
@@ -375,7 +373,7 @@ export default class GithubHomeWidgets extends Extension {
 
     _savePosition(id, x, y) {
         const m = this._monitor();
-        const all = this._positions();
+        const all = this._jsonSetting('positions');
         all[id] = {x: Math.round(x - m.x), y: Math.round(y - m.y)};
         this._selfWrite = true;
         try {
@@ -434,8 +432,4 @@ export default class GithubHomeWidgets extends Extension {
             console.error(`github-home-widgets: cannot open ${uri}: ${e}`);
         }
     }
-}
-
-function clamp(v, lo, hi) {
-    return Math.min(hi, Math.max(lo, v));
 }

@@ -6,7 +6,7 @@
     <key name="github-user" type="s">
       <default>''</default>
       <summary>GitHub username</summary>
-      <description>User shown by the widgets. Empty means: use the account of the signed-in GitHub CLI (gh).</description>
+      <description>User shown by the widgets. Empty means: use the account signed in to the GitHub CLI (gh).</description>
     </key>
 
     <key name="refresh-minutes" type="i">
@@ -40,21 +40,15 @@
     </key>
 
     <key name="locked" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Lock widget positions</summary>
+      <description>When on, widgets cannot be dragged. Turn it off to move them with the mouse.</description>
     </key>
 
     <key name="positions" type="s">
       <default>'{}'</default>
       <summary>Saved widget positions</summary>
       <description>JSON object with the position of each widget, relative to the primary monitor.</description>
-    </key>
-
-    <key name="widget-scale" type="d">
-      <default>1.0</default>
-      <range min="0.7" max="2.0"/>
-      <summary>Widget scale factor</summary>
-      <description>Multiplier applied to widget dimensions (1.0 = default size).</description>
     </key>
 
     <key name="widget-scales" type="s">
