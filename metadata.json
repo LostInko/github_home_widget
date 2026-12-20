@@ -1,9 +1,9 @@
 {
-  "uuid": "github-home-widgets@YOUR_GITHUB_USERNAME.github.io",
+  "uuid": "github-home-widgets@lostinko.github.io",
   "name": "GitHub Home Widgets",
   "description": "Glass GitHub widgets on your desktop, like Android home-screen widgets: contribution calendar, repo analyser, activity graph and repository list. Refreshes once an hour from a local cache. Contacts github.com and api.github.com only; optionally uses the GitHub CLI (gh) for private repositories.",
   "shell-version": ["46", "47", "48", "49", "50"],
-  "url": "https://github.com/YOUR_GITHUB_USERNAME/github-home-widgets",
+  "url": "https://github.com/lostinko/github-home-widgets",
   "settings-schema": "org.gnome.shell.extensions.github-home-widgets",
   "version-name": "1.0.0"
 }
