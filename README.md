@@ -3,7 +3,7 @@
 Glass-style GitHub widgets that live on your GNOME desktop, like home-screen widgets on a phone. They sit on the wallpaper, below your windows, and are not windows themselves.
 
 ![GitHub Home Widgets on the desktop](assets/screen1.png)
-![With all Widgets](assets/image.png)
+![With all Widgets](assets/image1.png)
 
 ## Widgets
 
