@@ -28,7 +28,7 @@ Search for "GitHub Home Widgets" in the Extension Manager app, or install it fro
 
 ### From a release
 
-1. Download the `.shell-extension.zip` from the [Releases](https://github.com/LostInko/widget_github/releases) page.
+1. Download the `.shell-extension.zip` from the [Releases](https://github.com/LostInko/github-home-widgets/releases) page.
 2. Install it and log out and back in:
    ```bash
    gnome-extensions install --force github-home-widgets@*.shell-extension.zip
@@ -38,8 +38,8 @@ Search for "GitHub Home Widgets" in the Extension Manager app, or install it fro
 ### From source
 
 ```bash
-git clone https://github.com/LostInko/widget_github.git
-cd widget_github
+git clone https://github.com/LostInko/github-home-widgets.git
+cd github-home-widgets
 gnome-extensions pack . --extra-source=lib --extra-source=assets --force
 gnome-extensions install --force *.shell-extension.zip
 ```
