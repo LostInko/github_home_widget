@@ -1,0 +1,15 @@
+# Packaged extension
+*.zip
+
+# Runtime data (contains your username and repository names)
+cache.json
+
+# Compiled schemas are built by gnome-extensions pack
+schemas/gschemas.compiled
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+node_modules/
