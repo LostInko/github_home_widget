@@ -100,7 +100,8 @@ export default class GithubHomeWidgets extends Extension {
         this._menu?.destroy();
         this._menu = null;
 
-        // Destroying the layer destroys every widget actor with it.
+        for (const w of this._widgets?.values() ?? [])
+            w.destroy();
         this._widgets?.clear();
         this._widgets = null;
 

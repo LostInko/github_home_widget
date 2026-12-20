@@ -4,10 +4,13 @@ Glass-style GitHub widgets that live on your GNOME desktop, like home-screen wid
 
 ![GitHub Home Widgets on the desktop](assets/screen1.png)
 
-A closer look to all the widgets!
-![With all Widgets](assets/image1.png)
+----------------------------------------------------------------------------------------
 
 ## Widgets
+
+A closer look to all the widgets!
+
+![With all Widgets](assets/image1.png)
 
 - **Contribution calendar**: your last year of contributions, the total and your longest streak.
 - **Repo analyser**: the latest merged pull request of a repository and its language breakdown.
