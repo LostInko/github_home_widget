@@ -2,15 +2,15 @@
 
 Glass-style GitHub widgets that live on your GNOME desktop, like home-screen widgets on a phone. They sit on the wallpaper, below your windows, and are not windows themselves.
 
-![GitHub Home Widgets on the desktop](assets/screen1.png)
+![GitHub Home Widgets on the desktop](screenshots/screen1.png)
 
 ----------------------------------------------------------------------------------------
 
 ## Widgets
 
-A closer look to all the widgets!
+A closer look at all the widgets!
 
-![With all Widgets](assets/image1.png)
+![With all Widgets](screenshots/image1.png)
 
 - **Contribution calendar**: your last year of contributions, the total and your longest streak.
 - **Repo analyser**: the latest merged pull request of a repository and its language breakdown.
@@ -59,10 +59,23 @@ Open the extension's settings from the Extension Manager (or right-click a widge
 - **Repo analyser**: choose a repository, or type any public `owner/name`.
 - **Updates**: refresh interval, 15 minutes to 24 hours (default 60).
 - **Widgets**: choose which widgets are shown, and whether the top bar icon is shown.
-- **Position**: widgets are locked by default. Turn off "Lock positions" to drag them, then lock them again. "Reset layout" restores the default places.
+- **Position**: widgets are locked by default. Turn off "Lock positions" to drag them, then lock them again. "Reset layout" restores the default places. If dragging doesn't work properly, see [Compatibility with other extensions](#compatibility-with-other-extensions).
 - **Widget sizes**: scale each widget from 0.7 to 2.0.
 
 Right-clicking a widget opens a menu with refresh, links to your profile and repository, lock/unlock, reset layout and hide.
+
+## Compatibility with other extensions
+
+Other extensions that also work on the desktop layer (desktop icons, other widget or desktop-decoration extensions, and similar) can capture mouse input or draw in the same place. This can conflict with this extension when you **reposition the widgets**: a widget may not follow the mouse, may jump, or may not react to clicks.
+
+If you have problems moving the widgets:
+
+1. Temporarily disable the other desktop-related extensions in the Extension Manager.
+2. Turn off "Lock positions" in this extension's settings and drag the widgets where you want them.
+3. Turn "Lock positions" back on.
+4. Re-enable the other extensions.
+
+Once the widgets are placed and locked, the other extensions normally work alongside this one without problems. You can also set exact positions again later by repeating the steps above. If you find a conflict with a specific extension, please open an issue and name the extension.
 
 ## Privacy and network use
 
@@ -75,6 +88,7 @@ Right-clicking a widget opens a menu with refresh, links to your profile and rep
 ## Troubleshooting
 
 - Nothing appears after installing: log out and back in.
+- Widgets can't be moved, or behave strangely when dragged: see [Compatibility with other extensions](#compatibility-with-other-extensions).
 - Look for errors with `journalctl -f -o cat /usr/bin/gnome-shell`.
 - "Rate limited": GitHub limits unauthenticated requests. Sign in with `gh`, or raise the refresh interval.
 - Reset all settings: `dconf reset -f /org/gnome/shell/extensions/github-home-widgets/`
